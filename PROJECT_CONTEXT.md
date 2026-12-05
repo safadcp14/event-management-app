@@ -87,7 +87,7 @@ A first backend scaffold/vertical slice has been started in `backend/`:
 - Flutter client in `mobile/` supports email OTP, customer listing browse/detail/availability/request/status views, and manager request decisions/listing creation/date blocks.
 - GitHub Actions workflow in `.github/workflows/android.yml` generates the Android project, runs Flutter analysis/tests, and builds a downloadable APK.
 
-Initial automated backend checks pass using SQLite: Django system check, migration consistency, and 5 tests for OTP sign-in/reuse plus booking pending/acceptance/conflict behavior. Flutter is not installed locally, so the app has not yet been run or analyzed here; the Android workflow is intended to do that on GitHub Actions. The SQLite backend is committed as `a6f6e04`; current frontend changes are uncommitted.
+Initial automated backend checks pass using SQLite: Django system check, migration consistency, and 5 tests for OTP sign-in/reuse plus booking pending/acceptance/conflict behavior. Flutter is not installed locally, so the app has not yet been run or analyzed here; the Android workflow is intended to do that on GitHub Actions. The backend is committed as `a6f6e04`; the Flutter client is committed as `68ba507`. No Git remote is configured yet, so the Android workflow cannot be triggered until this repository is connected to GitHub.
 
 This is a hobby-project scaffold. Keep the setup lightweight; add deployment/security complexity only if the project later needs it.
 
