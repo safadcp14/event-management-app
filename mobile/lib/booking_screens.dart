@@ -156,7 +156,16 @@ class _MonthGrid extends StatelessWidget {
         child: Column(children: [
           Text('${_monthName(month.month)} ${month.year}', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 10),
-          const Row(children: [for (final day in ['S', 'M', 'T', 'W', 'T', 'F', 'S']) Expanded(child: Center(child: Text(day, style: TextStyle(color: Colors.grey, fontSize: 12))))]),
+          Row(
+            children: [
+              for (final day in ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
+                Expanded(
+                  child: Center(
+                    child: Text(day, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                  ),
+                ),
+            ],
+          ),
           const SizedBox(height: 5),
           GridView.builder(
             shrinkWrap: true,
@@ -283,7 +292,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
           Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(listing.name, style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 5), Text('${listing.city}${listing.priceFrom == null ? '' : ' • Estimate from ₹${listing.priceFrom!.toStringAsFixed(0)}'}')]))),
           const SizedBox(height: 20),
           DropdownButtonFormField<String>(
-            value: _eventType,
+            initialValue: _eventType,
             decoration: const InputDecoration(labelText: 'Event type', prefixIcon: Icon(Icons.celebration_outlined)),
             items: const [DropdownMenuItem(value: 'wedding', child: Text('Wedding')), DropdownMenuItem(value: 'reception', child: Text('Reception')), DropdownMenuItem(value: 'engagement', child: Text('Engagement')), DropdownMenuItem(value: 'birthday', child: Text('Birthday')), DropdownMenuItem(value: 'anniversary', child: Text('Anniversary')), DropdownMenuItem(value: 'other', child: Text('Other'))],
             onChanged: (value) => setState(() => _eventType = value ?? 'wedding'),

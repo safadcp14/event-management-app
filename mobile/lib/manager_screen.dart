@@ -312,7 +312,7 @@ class _ListingDialogState extends State<_ListingDialog> {
   Widget build(BuildContext context) => AlertDialog(
         title: const Text('New listing'),
         content: SizedBox(width: 420, child: Form(key: _formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          DropdownButtonFormField<String>(value: _kind, decoration: const InputDecoration(labelText: 'Type'), items: const [DropdownMenuItem(value: 'venue', child: Text('Venue')), DropdownMenuItem(value: 'catering', child: Text('Catering')), DropdownMenuItem(value: 'decoration', child: Text('Decoration')), DropdownMenuItem(value: 'photography', child: Text('Photography')), DropdownMenuItem(value: 'other', child: Text('Other service'))], onChanged: (value) => setState(() => _kind = value ?? 'venue')),
+          DropdownButtonFormField<String>(initialValue: _kind, decoration: const InputDecoration(labelText: 'Type'), items: const [DropdownMenuItem(value: 'venue', child: Text('Venue')), DropdownMenuItem(value: 'catering', child: Text('Catering')), DropdownMenuItem(value: 'decoration', child: Text('Decoration')), DropdownMenuItem(value: 'photography', child: Text('Photography')), DropdownMenuItem(value: 'other', child: Text('Other service'))], onChanged: (value) => setState(() => _kind = value ?? 'venue')),
           const SizedBox(height: 12),
           TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Name'), validator: (value) => (value?.trim().isEmpty ?? true) ? 'Name is required' : null),
           const SizedBox(height: 12),
