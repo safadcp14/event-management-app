@@ -18,11 +18,21 @@ class UserAdmin(DjangoUserAdmin):
         ("Access", {"fields": ("role", "is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
         ("Dates", {"fields": ("last_login", "date_joined")}),
     )
-    add_fieldsets = ((None, {"classes": ("wide",), "fields": ("email", "password1", "password2", "role")}),)
+    add_fieldsets = (
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": ("email", "role", "password1", "password2"),
+            },
+        ),
+    )
     filter_horizontal = ("groups", "user_permissions")
 
 
 @admin.register(EmailOTP)
 class EmailOTPAdmin(admin.ModelAdmin):
-    list_display = ("email", "created_at", "expires_at", "attempts", "consumed_at")
-    readonly_fields = ("email", "code_digest", "created_at", "expires_at", "attempts", "consumed_at")
+    list_display = ("email", "purpose", "created_at", "expires_at", "attempts", "consumed_at")
+    list_filter = ("purpose",)
+    readonly_fields = ("email", "purpose", "code_digest", "created_at", "expires_at", "attempts", "consumed_at")
+

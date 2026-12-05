@@ -55,9 +55,17 @@ class ApiClient {
       data = null;
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final detail = data is Map<String, dynamic>
-          ? data['detail']?.toString() ?? data.values.first.toString()
-          : 'Request failed (${response.statusCode})';
+      String detail = 'Request failed (${response.statusCode})';
+      if (data is Map<String, dynamic>) {
+        final raw = data['detail'] ??
+            data['non_field_errors'] ??
+            (data.values.isNotEmpty ? data.values.first : null);
+        if (raw is List && raw.isNotEmpty) {
+          detail = raw.first.toString();
+        } else if (raw != null) {
+          detail = raw.toString();
+        }
+      }
       throw ApiException(detail, statusCode: response.statusCode);
     }
     return data;

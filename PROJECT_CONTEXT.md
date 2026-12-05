@@ -10,14 +10,14 @@ The supplied DreamWed image is a **feature reference only**. Infer product capab
 
 ## Confirmed product decisions
 
-1. **Email OTP authentication:** Users sign in with an email address and one-time password. Do not use mobile-number OTP.
+1. **Email + password authentication:** Customers and managers sign in with email and password. Email OTP is used only for new customer registration and forgot-password flows. Do not use mobile-number OTP.
 2. **Manager approval is required:** An available date is not a confirmed booking. A customer submits a booking request, and the event manager must accept it before it is confirmed.
 3. **Availability is an indication, not a guarantee:** The backend must check for conflicts again when a manager accepts a request. A confirmed booking must not conflict with another confirmed booking for the same listing/time.
 4. **No payment flow has been decided:** The reference shows an estimated price, but not a payment step. Do not assume online payment is part of the MVP.
 
 ## Customer capabilities
 
-- Register/sign in using email OTP.
+- Register with email OTP then set a password; sign in afterward with email and password. Forgot password also uses email OTP.
 - Browse event categories such as weddings, receptions, engagements, birthdays, anniversaries, and other events.
 - Discover and search venues and event-service providers.
 - View listing details, photos, descriptions, location, ratings/reviews, capacity, facilities, and available add-on services.
@@ -29,7 +29,7 @@ The supplied DreamWed image is a **feature reference only**. Infer product capab
 
 ## Event manager capabilities
 
-- Sign in with email OTP and manage a provider/manager profile.
+- Sign in with email and password (account provisioned by an admin with a password) and manage a provider/manager profile.
 - Create and update venue or service listings, including descriptions, photos, facilities, location, and capacity.
 - Configure prices and optional add-on services.
 - Manage availability, including marking dates/times available, booked, or unavailable.
@@ -52,7 +52,7 @@ The exact handling of multiple simultaneous pending requests, cancellations, res
 
 Prioritize one complete, connected workflow:
 
-1. Email OTP authentication.
+1. Email + password authentication (OTP for customer signup and password reset).
 2. Customer event-category browsing and venue/service listing search.
 3. Listing details and availability calendar.
 4. Booking request submission and customer booking-status view.
@@ -75,19 +75,19 @@ SQLite is built into Python, so no separate database server or Docker setup is n
 
 A first backend scaffold/vertical slice has been started in `backend/`:
 
-- Django REST API with custom email-based user model and email OTP request/verify endpoints.
+- Django REST API with custom email-based user model, password login, customer register (OTP + password), and password-reset (OTP + password) endpoints.
 - Development OTP emails print to the Django terminal by default; SMTP can be configured through environment variables.
-- Token authentication after OTP verification.
+- Token authentication after password login, registration confirm, or password-reset confirm.
 - Listing browse/detail and manager listing endpoints; managers are provisioned by an administrator for now, not by self-selected client role.
 - Availability block management and a public view of blocked dates/confirmed bookings.
 - Booking request create/list and manager accept/decline. Requests start pending; acceptance rechecks confirmed-booking and blocked-date conflicts.
 - SQLite is the default and only configured database; no external database service is required.
 - Backend GitHub Actions checks run Django system checks, migration drift checks, and tests.
 - Initial API details and backend setup commands are in `README.md`.
-- Flutter client in `mobile/` supports email OTP, customer listing browse/detail/availability/request/status views, and manager request decisions/listing creation/date blocks.
+- Flutter client in `mobile/` supports password sign-in, customer OTP registration/forgot-password, listing browse/detail/availability/request/status views, and manager request decisions/listing creation/date blocks.
 - GitHub Actions workflow in `.github/workflows/android.yml` generates the Android project, runs Flutter analysis/tests, and builds a downloadable APK.
 
-Initial automated backend checks pass using SQLite: Django system check, migration consistency, and 5 tests for OTP sign-in/reuse plus booking pending/acceptance/conflict behavior. Flutter is not installed locally, so the app has not yet been run or analyzed here; the Android workflow is intended to do that on GitHub Actions. The backend is committed as `a6f6e04`; the Flutter client is committed as `68ba507`. No Git remote is configured yet, so the Android workflow cannot be triggered until this repository is connected to GitHub.
+Initial automated backend checks pass using SQLite: Django system check, migration consistency, and auth/booking tests for password login, customer OTP registration, password reset, and booking pending/acceptance/conflict behavior. Flutter is not installed locally, so the app has not yet been run or analyzed here; the Android workflow is intended to do that on GitHub Actions. No Git remote is configured yet, so the Android workflow cannot be triggered until this repository is connected to GitHub.
 
 This is a hobby-project scaffold. Keep the setup lightweight; add deployment/security complexity only if the project later needs it.
 
@@ -100,7 +100,7 @@ This is a hobby-project scaffold. Keep the setup lightweight; add deployment/sec
 ## Open decisions
 
 - Final app name and branding.
-- Exact email OTP delivery provider and operational details (expiry, resend limits, email templates).
+- Exact email OTP delivery provider and operational details for registration/password-reset (expiry, resend limits, email templates).
 - Whether managers use the same Flutter app with role-based access or a separate manager client.
 - API style and deployment/hosting choices.
 - How pending requests affect availability and how simultaneous requests are resolved.

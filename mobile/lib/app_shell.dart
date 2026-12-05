@@ -67,7 +67,7 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 5),
           Center(child: Text(role == 'manager' ? 'Event manager' : 'Customer')),
           const SizedBox(height: 26),
-          Card(child: ListTile(leading: const Icon(Icons.verified_user_outlined), title: const Text('Signed in with email OTP'), subtitle: Text('Account type: $role'))),
+          Card(child: ListTile(leading: const Icon(Icons.verified_user_outlined), title: const Text('Signed in with email and password'), subtitle: Text('Account type: $role'))),
           const SizedBox(height: 14),
           OutlinedButton.icon(onPressed: onSignOut, icon: const Icon(Icons.logout), label: const Text('Sign out')),
         ],

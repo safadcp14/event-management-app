@@ -100,6 +100,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "120/hour",
         "user": "600/hour",
+        "auth_login": "20/hour",
         "otp_request": "5/hour",
         "otp_verify": "10/hour",
     },

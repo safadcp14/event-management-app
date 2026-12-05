@@ -47,7 +47,12 @@ class User(AbstractBaseUser, PermissionsMixin):
 
 
 class EmailOTP(models.Model):
+    class Purpose(models.TextChoices):
+        REGISTER = "register", "Customer registration"
+        RESET = "reset", "Password reset"
+
     email = models.EmailField(db_index=True)
+    purpose = models.CharField(max_length=16, choices=Purpose.choices)
     code_digest = models.CharField(max_length=64)
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
