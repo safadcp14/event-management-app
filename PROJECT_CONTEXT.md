@@ -6,7 +6,7 @@ This file records the agreed high-level product and technical direction. When co
 
 Build an event-services marketplace and booking app for Android. Customers can discover venues and event services, check availability, and send booking requests. Event managers manage their listings, availability, and incoming requests.
 
-The supplied DreamWed image is a **feature reference only**. Infer product capabilities from it, but do not treat it as a request to copy its UI or visual design. The app name is not yet confirmed.
+The supplied DreamWed image is a **feature reference only**. Infer product capabilities from it, but do not treat it as a request to copy its UI or visual design. The app currently uses **Gather** as a working title; final branding is not confirmed.
 
 ## Confirmed product decisions
 
@@ -67,7 +67,7 @@ Reviews, favorites, advanced search, broader service-provider categories, paymen
 - **Backend:** Python with Django; expose an API for the Flutter app.
 - **Database:** SQLite for this hobby project, stored locally as `backend/db.sqlite3`.
 - **Build automation:** Use GitHub Actions to install Flutter/Android build dependencies on hosted runners and produce Android build artifacts (APK and/or AAB). The developer currently does not have the Flutter build chain installed locally.
-- **Repository:** Git repository initialized on the `main` branch. The project directory was empty at initialization; no application code has been created yet.
+- **Repository:** Git repository on the `main` branch. The SQLite Django backend is committed; the Flutter app is in progress in the working tree.
 
 SQLite is built into Python, so no separate database server or Docker setup is needed for local development. The database file is ignored by Git. Since this is a hobby project, prefer the simpler setup unless a concrete need for MySQL emerges later.
 
@@ -83,18 +83,19 @@ A first backend scaffold/vertical slice has been started in `backend/`:
 - Booking request create/list and manager accept/decline. Requests start pending; acceptance rechecks confirmed-booking and blocked-date conflicts.
 - SQLite is the default and only configured database; no external database service is required.
 - Backend GitHub Actions checks run Django system checks, migration drift checks, and tests.
-- Initial API details and setup commands are in `README.md`.
+- Initial API details and backend setup commands are in `README.md`.
+- Flutter client in `mobile/` supports email OTP, customer listing browse/detail/availability/request/status views, and manager request decisions/listing creation/date blocks.
+- GitHub Actions workflow in `.github/workflows/android.yml` generates the Android project, runs Flutter analysis/tests, and builds a downloadable APK.
 
-Initial automated checks pass using SQLite: Django system check, migration consistency, and 5 tests for OTP sign-in/reuse plus booking pending/acceptance/conflict behavior. No Flutter project has been created yet. Git is initialized on `main`; there are not yet any commits.
+Initial automated backend checks pass using SQLite: Django system check, migration consistency, and 5 tests for OTP sign-in/reuse plus booking pending/acceptance/conflict behavior. Flutter is not installed locally, so the app has not yet been run or analyzed here; the Android workflow is intended to do that on GitHub Actions. The SQLite backend is committed as `a6f6e04`; current frontend changes are uncommitted.
 
 This is a hobby-project scaffold. Keep the setup lightweight; add deployment/security complexity only if the project later needs it.
 
 ## Recommended implementation order
 
-1. Continue the backend vertical slice on SQLite, resolving remaining product/data model questions as needed.
-2. Build the Flutter Android app against the API, beginning with browse → listing details → request booking → track manager decision.
-3. Add the manager workflow in Flutter (or a manager-facing app area) to manage listings/availability and accept/decline requests.
-4. Add GitHub Actions for Android builds; local Flutter installation is optional for CI builds but useful for emulator testing and hot reload.
+1. Run the Android GitHub Actions workflow (or install Flutter locally later) to validate and build the Flutter client.
+2. Connect a real/reachable backend URL for device use; the default `10.0.2.2` URL is for an Android emulator running on the same computer as Django.
+3. Continue improving listing edit/publish, photos, booking-date handling, and manager/customer feedback based on testing.
 
 ## Open decisions
 

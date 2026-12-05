@@ -5,8 +5,8 @@ An event-services marketplace with a Flutter Android client and a Django API. Se
 ## Repository layout
 
 - `backend/` — Django REST API
-- `mobile/` — Flutter Android app (planned)
-- `.github/workflows/` — CI and Android build workflows (planned)
+- `mobile/` — Flutter Android app (working title: Gather)
+- `.github/workflows/` — backend checks and Android APK build
 
 ## Start the backend
 
@@ -20,12 +20,12 @@ python3 -m venv .venv
 pip install -r requirements.txt
 ```
 
-SQLite is built into Python, so no database server or Docker setup is needed. Then from `backend/`:
+SQLite is built into Python, so no database server or Docker setup is needed. The example `.env` allows the Android emulator host `10.0.2.2`; if testing on a physical phone, add your computer's LAN IP to `DJANGO_ALLOWED_HOSTS` in `backend/.env`. Then from `backend/`:
 
 ```bash
 python manage.py migrate
 python manage.py createsuperuser
-python manage.py runserver
+python manage.py runserver 0.0.0.0:8000
 ```
 
 Manager access is deliberately granted by an administrator, not by a client-selected role. In Django admin (`/admin/`), edit the manager's account and set its role to `manager`. Use the admin panel to create/publish initial listings. For production, add a reviewed manager onboarding/approval flow before allowing public provider registration.

@@ -1,0 +1,24 @@
+# Flutter app
+
+This directory contains the Flutter Android client. A local Flutter SDK is not required to get an APK: GitHub Actions installs Flutter, generates the Android platform project, runs analysis/tests, builds a release APK, and attaches it to the workflow run as an artifact.
+
+## Backend address
+
+The default API address is `http://10.0.2.2:8000/api`, which is the Android emulator's route to a Django server running on the same computer. Start Django with:
+
+```bash
+cd backend
+source .venv/bin/activate
+python manage.py runserver 0.0.0.0:8000
+```
+
+For a physical phone, use your computer's LAN IP (for example `http://192.168.1.20:8000/api`) and pass it to Flutter as `--dart-define=API_BASE_URL=...`. For a remotely installed APK, configure a reachable API URL in GitHub repository variable `API_BASE_URL` under **Settings → Secrets and variables → Actions → Variables** before running the Android workflow. The backend must be reachable from the phone.
+
+OTP emails use Django's console backend by default. When testing locally, retrieve the six-digit code from the terminal running Django.
+
+## Current app flow
+
+- Email OTP sign-in.
+- Customer: browse/search/filter listings, view details and availability, submit a booking request, and track pending/confirmed/declined bookings.
+- Manager: view booking requests, accept/decline, create listings, and block unavailable date ranges.
+- Managers are assigned the `manager` role in Django admin for now. New listings can be published by an admin from `/admin/`.
