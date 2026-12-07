@@ -16,7 +16,7 @@ class ApiClient {
       : token = token,
         baseUrl = baseUrl ?? const String.fromEnvironment(
           'API_BASE_URL',
-          defaultValue: 'http://10.0.2.2:8000/api',
+          defaultValue: 'https://safad123.pythonanywhere.com/api',
         );
 
   final String? token;

@@ -4,7 +4,7 @@ This directory contains the Flutter Android client. A local Flutter SDK is not r
 
 ## Backend address
 
-The default API address is `http://10.0.2.2:8000/api`, which is the Android emulator's route to a Django server running on the same computer. Start Django with:
+The default API address is the production backend, `https://safad123.pythonanywhere.com/api` (hosted on PythonAnywhere free — see `DEPLOY_PYTHONANYWHERE.md`). For local development against a Django server on the same computer, use the Android emulator address `http://10.0.2.2:8000/api` via `--dart-define=API_BASE_URL=http://10.0.2.2:8000/api`. Start Django with:
 
 ```bash
 cd backend
