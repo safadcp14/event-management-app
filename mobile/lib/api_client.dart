@@ -47,6 +47,18 @@ class ApiClient {
     return _decode(response);
   }
 
+  Future<dynamic> sendMultipart(String method, String path, {Map<String, String>? fields, Map<String, String>? filePaths}) async {
+    final request = http.MultipartRequest(method, _uri(path))
+      ..headers.addAll(_headers)
+      ..fields.addAll(fields ?? {});
+    for (final entry in (filePaths ?? {}).entries) {
+      request.files.add(await http.MultipartFile.fromPath(entry.key, entry.value));
+    }
+    final streamedResponse = await _client.send(request);
+    final response = await http.Response.fromStream(streamedResponse);
+    return _decode(response);
+  }
+
   dynamic _decode(http.Response response) {
     dynamic data;
     try {

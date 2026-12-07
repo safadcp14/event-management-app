@@ -5,12 +5,21 @@ from .models import AvailabilityBlock, Listing
 
 class ListingSerializer(serializers.ModelSerializer):
     manager_email = serializers.EmailField(source="manager.email", read_only=True)
+    image_url = serializers.SerializerMethodField()
+    photo = serializers.ImageField(write_only=True, required=False, allow_empty_file=False, max_length=None)
+
+    def get_image_url(self, obj):
+        if obj.photo:
+            url = obj.photo.url
+            request = self.context.get("request")
+            return request.build_absolute_uri(url) if request else url
+        return obj.image_url
 
     class Meta:
         model = Listing
         fields = [
             "id", "manager_email", "kind", "name", "description", "city", "region", "address",
-            "capacity", "price_from", "facilities", "event_types", "add_ons", "image_url",
+            "capacity", "price_from", "facilities", "event_types", "add_ons", "image_url", "photo",
             "is_published", "created_at", "updated_at",
         ]
         read_only_fields = ["id", "manager_email", "created_at", "updated_at"]

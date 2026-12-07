@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'api_client.dart';
 import 'booking_screens.dart';
@@ -62,10 +65,14 @@ class _ManagerScreenState extends State<ManagerScreen> {
   }
 
   Future<void> _addListing() async {
-    final listing = await showDialog<Map<String, dynamic>>(context: context, builder: (_) => const _ListingDialog());
+    final listing = await showDialog<_NewListing>(context: context, builder: (_) => const _ListingDialog());
     if (listing == null) return;
     try {
-      await widget.api.post('listings/', body: listing);
+      await widget.api.sendMultipart('POST', 'listings/',
+          fields: listing.fields
+            ..removeWhere((key, value) => value == null)
+            ..updateAll((key, value) => value.toString()),
+          filePaths: {if (listing.photoPath != null) 'photo': listing.photoPath!});
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Listing created. Publish it from Django admin to show it to customers.')));
       _refresh();
@@ -292,6 +299,12 @@ class _DecisionNoteDialogState extends State<_DecisionNoteDialog> {
   Widget build(BuildContext context) => AlertDialog(title: const Text('Decline request'), content: TextField(controller: controller, maxLines: 3, decoration: const InputDecoration(labelText: 'Note to customer (optional)')), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Decline'))]);
 }
 
+class _NewListing {
+  const _NewListing(this.fields, this.photoPath);
+  final Map<String, dynamic> fields;
+  final String? photoPath;
+}
+
 class _ListingDialog extends StatefulWidget {
   const _ListingDialog();
   @override
@@ -305,7 +318,15 @@ class _ListingDialogState extends State<_ListingDialog> {
   final _city = TextEditingController();
   final _capacity = TextEditingController();
   final _price = TextEditingController();
+  final _imagePicker = ImagePicker();
+  XFile? _photo;
   String _kind = 'venue';
+
+  Future<void> _pickPhoto() async {
+    final photo = await _imagePicker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+    if (photo != null && mounted) setState(() => _photo = photo);
+  }
+
   @override
   void dispose() { _name.dispose(); _description.dispose(); _city.dispose(); _capacity.dispose(); _price.dispose(); super.dispose(); }
   @override
@@ -323,10 +344,16 @@ class _ListingDialogState extends State<_ListingDialog> {
           TextFormField(controller: _capacity, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Guest capacity (optional)')),
           const SizedBox(height: 12),
           TextFormField(controller: _price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Starting price ₹ (optional)')),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(onPressed: _pickPhoto, icon: const Icon(Icons.add_photo_alternate_outlined), label: Text(_photo == null ? 'Add listing photo' : 'Change listing photo')),
+          if (_photo != null) ...[
+            const SizedBox(height: 8),
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(_photo!.path), height: 120, width: double.infinity, fit: BoxFit.cover)),
+          ],
           const SizedBox(height: 8),
           const Text('New listings are private until an admin publishes them.', style: TextStyle(fontSize: 12)),
         ])))),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), FilledButton(onPressed: () { if (!_formKey.currentState!.validate()) return; final price = double.tryParse(_price.text); final capacity = int.tryParse(_capacity.text); Navigator.pop(context, {'kind': _kind, 'name': _name.text.trim(), 'description': _description.text.trim(), 'city': _city.text.trim(), 'capacity': capacity, 'price_from': price?.toStringAsFixed(2), 'is_published': false}); }, child: const Text('Create'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), FilledButton(onPressed: () { if (!_formKey.currentState!.validate()) return; final price = double.tryParse(_price.text); final capacity = int.tryParse(_capacity.text); Navigator.pop(context, _NewListing({'kind': _kind, 'name': _name.text.trim(), 'description': _description.text.trim(), 'city': _city.text.trim(), 'capacity': capacity, 'price_from': price?.toStringAsFixed(2), 'is_published': false}, _photo?.path)); }, child: const Text('Create'))],
       );
 }
 

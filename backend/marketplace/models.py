@@ -32,6 +32,7 @@ class Listing(models.Model):
     event_types = models.JSONField(default=list, blank=True)
     add_ons = models.JSONField(default=list, blank=True)
     image_url = models.URLField(blank=True)
+    photo = models.ImageField(upload_to="listings/", blank=True)
     is_published = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
