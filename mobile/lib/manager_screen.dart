@@ -69,9 +69,10 @@ class _ManagerScreenState extends State<ManagerScreen> {
     if (listing == null) return;
     try {
       await widget.api.sendMultipart('POST', 'listings/',
-          fields: listing.fields
-            ..removeWhere((key, value) => value == null)
-            ..updateAll((key, value) => value.toString()),
+          fields: {
+            for (final entry in listing.fields.entries)
+              if (entry.value != null) entry.key: entry.value.toString(),
+          },
           filePaths: {if (listing.photoPath != null) 'photo': listing.photoPath!});
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Listing created. Publish it from Django admin to show it to customers.')));
