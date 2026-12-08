@@ -8,14 +8,26 @@ from marketplace.models import Listing
 class BookingSerializer(serializers.ModelSerializer):
     listing_name = serializers.CharField(source="listing.name", read_only=True)
     customer_email = serializers.EmailField(source="customer.email", read_only=True)
+    cancelled_by_role = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
         fields = [
             "id", "listing", "listing_name", "customer_email", "event_type", "start_at", "end_at",
-            "guests", "add_ons", "message", "estimated_price", "status", "manager_response", "created_at", "updated_at",
+            "guests", "add_ons", "message", "estimated_price", "status", "manager_response",
+            "cancelled_by", "cancelled_by_role", "cancellation_reason", "cancelled_at",
+            "created_at", "updated_at",
         ]
-        read_only_fields = ["id", "customer_email", "estimated_price", "status", "manager_response", "created_at", "updated_at"]
+        read_only_fields = [
+            "id", "customer_email", "estimated_price", "status", "manager_response",
+            "cancelled_by", "cancelled_by_role", "cancellation_reason", "cancelled_at",
+            "created_at", "updated_at",
+        ]
+
+    def get_cancelled_by_role(self, obj):
+        if obj.cancelled_by_id is None:
+            return None
+        return obj.cancelled_by.role
 
     def validate(self, attrs):
         request = self.context.get("request")
@@ -53,3 +65,7 @@ class BookingSerializer(serializers.ModelSerializer):
 class BookingDecisionSerializer(serializers.Serializer):
     decision = serializers.ChoiceField(choices=["accept", "decline"])
     response = serializers.CharField(required=False, allow_blank=True, max_length=1000)
+
+
+class BookingCancellationSerializer(serializers.Serializer):
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=1000, default="")

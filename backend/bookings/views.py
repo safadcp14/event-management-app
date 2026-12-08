@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 
 from marketplace.models import AvailabilityBlock, Listing
 from .models import Booking
-from .serializers import BookingDecisionSerializer, BookingSerializer
+from .serializers import BookingCancellationSerializer, BookingDecisionSerializer, BookingSerializer
 
 
 class CustomerBookingListCreateView(generics.ListCreateAPIView):
@@ -16,7 +16,7 @@ class CustomerBookingListCreateView(generics.ListCreateAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return Booking.objects.filter(customer=self.request.user).select_related("listing", "customer")
+        return Booking.objects.filter(customer=self.request.user).select_related("listing", "customer", "cancelled_by")
 
     def perform_create(self, serializer):
         if self.request.user.role != "customer":
@@ -31,7 +31,7 @@ class ManagerBookingListView(generics.ListAPIView):
     def get_queryset(self):
         if self.request.user.role != "manager":
             return Booking.objects.none()
-        queryset = Booking.objects.filter(listing__manager=self.request.user).select_related("listing", "customer")
+        queryset = Booking.objects.filter(listing__manager=self.request.user).select_related("listing", "customer", "cancelled_by")
         booking_status = self.request.query_params.get("status")
         if booking_status in Booking.Status.values:
             queryset = queryset.filter(status=booking_status)
@@ -103,3 +103,80 @@ class BookingDecisionView(APIView):
         except Exception:
             pass
         return Response(BookingSerializer(booking).data)
+
+
+class BookingCancellationView(APIView):
+    """Cancel a pending or confirmed booking.
+
+    Subclasses set ``actor`` to ``"customer"`` or ``"manager"``; the same
+    rules apply to both, only ownership and who gets notified differ.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+    actor = None
+
+    def post(self, request, pk):
+        if self.actor == "customer" and request.user.role != "customer":
+            raise PermissionDenied("Only customer accounts can cancel bookings this way.")
+        if self.actor == "manager" and request.user.role != "manager":
+            raise PermissionDenied("Only event managers can cancel bookings this way.")
+
+        serializer = BookingCancellationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        reason = serializer.validated_data.get("reason", "")
+        now = timezone.now()
+
+        with transaction.atomic():
+            queryset = Booking.objects.select_related("customer", "listing", "listing__manager").select_for_update()
+            if self.actor == "manager":
+                queryset = queryset.filter(pk=pk, listing__manager=request.user)
+            else:
+                queryset = queryset.filter(pk=pk, customer=request.user)
+            booking = queryset.first()
+            if booking is None:
+                return Response({"detail": "Booking not found."}, status=status.HTTP_404_NOT_FOUND)
+            if booking.status not in (Booking.Status.PENDING, Booking.Status.CONFIRMED):
+                return Response(
+                    {"detail": "Only pending or confirmed bookings can be cancelled."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            if booking.start_at <= now:
+                return Response(
+                    {"detail": "A booking that has already started cannot be cancelled."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            booking.status = Booking.Status.CANCELLED
+            booking.cancelled_by = request.user
+            booking.cancelled_at = now
+            booking.cancellation_reason = reason
+            booking.save(update_fields=["status", "cancelled_by", "cancelled_at", "cancellation_reason", "updated_at"])
+
+        # Notify the other party; delivery is best-effort like manager decisions.
+        if self.actor == "customer":
+            recipient = booking.listing.manager.email
+            cancelled_by_label = "the customer"
+        else:
+            recipient = booking.customer.email
+            cancelled_by_label = "the event manager"
+        try:
+            send_mail(
+                subject=f"Booking cancelled — {booking.listing.name}",
+                message=(
+                    f"The booking for {booking.listing.name} has been cancelled by {cancelled_by_label}."
+                    + (f"\nReason: {reason}" if reason else "")
+                ),
+                from_email=None,
+                recipient_list=[recipient],
+                fail_silently=True,
+            )
+        except Exception:
+            pass
+        return Response(BookingSerializer(booking).data)
+
+
+class CustomerBookingCancellationView(BookingCancellationView):
+    actor = "customer"
+
+
+class ManagerBookingCancellationView(BookingCancellationView):
+    actor = "manager"

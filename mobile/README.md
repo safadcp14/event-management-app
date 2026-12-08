@@ -20,6 +20,6 @@ Registration and password-reset OTP emails use Django's console backend by defau
 
 - Email and password sign-in for customers and managers.
 - New customers: email OTP, then set a password. Forgot password uses the same OTP + new password flow.
-- Customer: browse/search/filter listings, view details and availability, submit a booking request, and track pending/confirmed/declined bookings.
-- Manager: view booking requests, accept/decline, create listings, and block unavailable date ranges.
+- Customer: browse/search/filter listings, view details and availability, submit a booking request, track pending/confirmed/declined/cancelled bookings, and cancel a pending or confirmed booking.
+- Manager: view booking requests, accept/decline, cancel a confirmed booking, create listings, and block unavailable date ranges.
 - Managers are assigned the `manager` role in Django admin for now; create them with email, role, and password. New listings can be published by an admin from `/admin/`.

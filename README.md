@@ -45,9 +45,11 @@ API root: `http://127.0.0.1:8000/api/`
 - `GET /api/listings/{id}/availability/?start=2026-12-01&end=2026-12-31` — confirmed bookings and manager-blocked dates
 - `POST /api/bookings/` — authenticated customer submits a pending request
 - `GET /api/bookings/` — customer's own requests/bookings
+- `POST /api/bookings/{id}/cancel/` — customer cancels their own pending or confirmed booking; optional JSON `{ "reason": "..." }`
 - `GET /api/manager/listings/` — manager's listings
-- `GET /api/manager/bookings/?status=pending` — manager's requests
-- `POST /api/manager/bookings/{id}/decision/` — JSON `{ "decision": "accept" }` or `{ "decision": "decline", "response": "..." }`
+- `GET /api/manager/bookings/?status=pending` — manager's requests (status filter also accepts `confirmed`, `declined`, `cancelled`)
+- `POST /api/manager/bookings/{id}/decision/` — JSON `{ "decision": "accept" }` or `{ "decision": "decline", "response": "..." }` (pending requests only)
+- `POST /api/manager/bookings/{id}/cancel/` — manager cancels a pending or confirmed booking for their listing; optional JSON `{ "reason": "..." }`
 - `POST /api/manager/availability-blocks/` — manager blocks a listing date range
 
 Authenticated requests use `Authorization: Token <token>`. Public availability is not a booking guarantee; manager acceptance checks conflicts again.

@@ -332,11 +332,36 @@ class CustomerBookingsScreen extends StatefulWidget {
 
 class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
   late Future<List<dynamic>> _future;
+  int? _cancellingId;
 
   @override
   void initState() { super.initState(); _future = _load(); }
 
   Future<List<dynamic>> _load() async => await widget.api.get('bookings/') as List<dynamic>;
+
+  Future<void> _cancelBooking(Map<String, dynamic> booking) async {
+    final reason = await showCancellationDialog(
+      context,
+      isConfirmed: booking['status'] == 'confirmed',
+      actorIsManager: false,
+    );
+    if (reason == null || !mounted) return;
+    setState(() => _cancellingId = booking['id'] as int);
+    try {
+      await widget.api.post('bookings/${booking['id']}/cancel/', body: {'reason': reason});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booking cancelled. The manager has been notified.')));
+      setState(() => _future = _load());
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not cancel this booking.')));
+    } finally {
+      if (mounted) setState(() => _cancellingId = null);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -349,23 +374,106 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
           if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(snapshot.error.toString())));
           final bookings = snapshot.data ?? [];
           if (bookings.isEmpty) return const _EmptyState(icon: Icons.event_note_outlined, title: 'No booking requests yet', message: 'When you request a venue or service, you can track it here.');
-          return RefreshIndicator(onRefresh: () async => setState(() => _future = _load()), child: ListView.separated(padding: const EdgeInsets.all(18), itemCount: bookings.length, separatorBuilder: (_, __) => const SizedBox(height: 12), itemBuilder: (context, index) => BookingCard(booking: bookings[index] as Map<String, dynamic>, managerView: false)));
+          return RefreshIndicator(onRefresh: () async => setState(() => _future = _load()), child: ListView.separated(padding: const EdgeInsets.all(18), itemCount: bookings.length, separatorBuilder: (_, __) => const SizedBox(height: 12), itemBuilder: (context, index) { final booking = bookings[index] as Map<String, dynamic>; final cancellable = booking['status'] == 'pending' || booking['status'] == 'confirmed'; return BookingCard(booking: booking, managerView: false, cancelling: _cancellingId == booking['id'], onCancel: cancellable ? () => _cancelBooking(booking) : null); }));
         },
       ),
     );
   }
 }
 
+/// Asks the user to confirm a cancellation and optionally give a reason.
+/// Returns the reason (possibly empty), or null if the dialog was dismissed.
+Future<String?> showCancellationDialog(
+  BuildContext context, {
+  required bool isConfirmed,
+  required bool actorIsManager,
+}) {
+  final message = actorIsManager
+      ? 'This will cancel the confirmed booking and free the date. The customer will be notified.'
+      : isConfirmed
+          ? 'This will cancel your confirmed booking and free the date. The manager will be notified.'
+          : 'This will withdraw your booking request. The manager will be notified.';
+  return showDialog<String>(
+    context: context,
+    builder: (context) => _CancellationDialog(message: message),
+  );
+}
+
+class _CancellationDialog extends StatefulWidget {
+  const _CancellationDialog({required this.message});
+  final String message;
+
+  @override
+  State<_CancellationDialog> createState() => _CancellationDialogState();
+}
+
+class _CancellationDialogState extends State<_CancellationDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Cancel booking?'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.message),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _controller,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Reason (optional)',
+                  hintText: 'Share a short reason for the other party',
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Keep booking')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, _controller.text.trim()),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            child: const Text('Cancel booking'),
+          ),
+        ],
+      );
+}
+
 class BookingCard extends StatelessWidget {
-  const BookingCard({super.key, required this.booking, required this.managerView});
+  const BookingCard({super.key, required this.booking, required this.managerView, this.onCancel, this.cancelling = false});
   final Map<String, dynamic> booking;
   final bool managerView;
+  final VoidCallback? onCancel;
+  final bool cancelling;
 
   @override
   Widget build(BuildContext context) {
     final status = booking['status']?.toString() ?? 'pending';
-    final statusInfo = switch (status) { 'confirmed' => (Colors.green.shade700, 'Confirmed'), 'declined' => (Colors.red.shade700, 'Declined'), _ => (const Color(0xFF9A6B00), 'Awaiting manager') };
+    final statusInfo = switch (status) {
+      'confirmed' => (Colors.green.shade700, 'Confirmed'),
+      'declined' => (Colors.red.shade700, 'Declined'),
+      'cancelled' => (Colors.grey.shade700, 'Cancelled'),
+      _ => (const Color(0xFF9A6B00), 'Awaiting manager')
+    };
     final start = DateTime.tryParse(booking['start_at']?.toString() ?? '')?.toLocal();
+    final cancellable = onCancel != null && (status == 'pending' || status == 'confirmed');
+    final cancelledByRole = booking['cancelled_by_role']?.toString();
+    final cancelledByLabel = switch (cancelledByRole) {
+      'manager' => managerView ? 'Cancelled by you' : 'Cancelled by the manager',
+      'customer' => managerView ? 'Cancelled by the customer' : 'Cancelled by you',
+      _ => null
+    };
     return Card(
       child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Expanded(child: Text(booking['listing_name']?.toString() ?? 'Event listing', style: Theme.of(context).textTheme.titleMedium)), Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: statusInfo.$1.withValues(alpha: .1), borderRadius: BorderRadius.circular(20)), child: Text(statusInfo.$2, style: TextStyle(color: statusInfo.$1, fontSize: 12, fontWeight: FontWeight.w700)))]),
@@ -374,7 +482,21 @@ class BookingCard extends StatelessWidget {
         _InfoRow(icon: Icons.groups_outlined, text: '${booking['guests']} guests • ${booking['event_type']}'),
         if (managerView && booking['customer_email'] != null) _InfoRow(icon: Icons.mail_outline, text: booking['customer_email'].toString()),
         if ((booking['manager_response'] as String? ?? '').isNotEmpty) ...[const SizedBox(height: 8), Text('Manager note: ${booking['manager_response']}')],
+        if (status == 'cancelled' && cancelledByLabel != null) ...[const SizedBox(height: 8), Text(cancelledByLabel)],
+        if (status == 'cancelled' && (booking['cancellation_reason'] as String? ?? '').isNotEmpty) ...[const SizedBox(height: 4), Text('Cancellation note: ${booking['cancellation_reason']}')],
         if (!managerView && status == 'pending') ...[const SizedBox(height: 8), const Text('This is a request, not a confirmed booking. The manager will review it.')],
+        if (cancellable) ...[
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: cancelling ? null : onCancel,
+              icon: cancelling ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cancel_outlined),
+              label: Text(status == 'pending' && !managerView ? 'Cancel request' : 'Cancel booking'),
+              style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
+            ),
+          ),
+        ],
       ])),
     );
   }

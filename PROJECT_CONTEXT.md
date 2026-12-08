@@ -45,8 +45,9 @@ The supplied DreamWed image is a **feature reference only**. Infer product capab
 3. The request is shown as **Pending** while the manager reviews it.
 4. The manager either accepts or declines it.
 5. If accepted and there is no conflict, it becomes **Confirmed** and the customer is notified. If declined, the customer is notified and the date remains available unless another booking or manager block applies.
+6. Either party can cancel a pending or confirmed booking before it starts (customer via `POST /api/bookings/{id}/cancel/`, manager via `POST /api/manager/bookings/{id}/cancel/`), optionally with a reason. The booking becomes **Cancelled**, who cancelled and the reason are recorded, the other party is notified by email, and the date is freed for other bookings.
 
-The exact handling of multiple simultaneous pending requests, cancellations, rescheduling, deposits, and refunds has not been decided. Define these before implementing those cases.
+The exact handling of multiple simultaneous pending requests, rescheduling, deposits, and refunds has not been decided. Define these before implementing those cases.
 
 ## Suggested MVP scope
 
@@ -80,11 +81,11 @@ A first backend scaffold/vertical slice has been started in `backend/`:
 - Token authentication after password login, registration confirm, or password-reset confirm.
 - Listing browse/detail and manager listing endpoints; managers are provisioned by an administrator for now, not by self-selected client role.
 - Availability block management and a public view of blocked dates/confirmed bookings.
-- Booking request create/list and manager accept/decline. Requests start pending; acceptance rechecks confirmed-booking and blocked-date conflicts.
+- Booking request create/list, manager accept/decline, and cancellation by either the customer or the manager. Requests start pending; acceptance rechecks confirmed-booking and blocked-date conflicts. Cancelled bookings no longer block the date.
 - SQLite is the default and only configured database; no external database service is required.
 - Backend GitHub Actions checks run Django system checks, migration drift checks, and tests.
 - Initial API details and backend setup commands are in `README.md`.
-- Flutter client in `mobile/` supports password sign-in, customer OTP registration/forgot-password, listing browse/detail/availability/request/status views, and manager request decisions/listing creation/date blocks.
+- Flutter client in `mobile/` supports password sign-in, customer OTP registration/forgot-password, listing browse/detail/availability/request/status views, booking cancellation for customers and managers, and manager request decisions/listing creation/date blocks.
 - GitHub Actions workflow in `.github/workflows/android.yml` generates the Android project, runs Flutter analysis/tests, and builds a downloadable APK.
 
 Initial automated backend checks pass using SQLite: Django system check, migration consistency, and auth/booking tests for password login, customer OTP registration, password reset, and booking pending/acceptance/conflict behavior. Flutter is not installed locally, so the app has not yet been run or analyzed here; the Android workflow is intended to do that on GitHub Actions. No Git remote is configured yet, so the Android workflow cannot be triggered until this repository is connected to GitHub.
@@ -104,5 +105,5 @@ This is a hobby-project scaffold. Keep the setup lightweight; add deployment/sec
 - Whether managers use the same Flutter app with role-based access or a separate manager client.
 - API style and deployment/hosting choices.
 - How pending requests affect availability and how simultaneous requests are resolved.
-- Cancellation, rescheduling, payments/deposits, and refunds.
+- Rescheduling, payments/deposits, and refunds (cancellation itself is implemented; refund/deposit handling is not).
 - Whether the sample Kerala locations, INR pricing, and localization in the reference are actual launch requirements or just example content.

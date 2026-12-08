@@ -19,6 +19,7 @@ class ManagerScreen extends StatefulWidget {
 class _ManagerScreenState extends State<ManagerScreen> {
   int _tab = 0;
   String _status = 'pending';
+  int? _cancellingId;
   late Future<List<dynamic>> _bookingsFuture;
   late Future<List<Listing>> _listingsFuture;
 
@@ -61,6 +62,30 @@ class _ManagerScreenState extends State<ManagerScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not update this request.')));
+    }
+  }
+
+  Future<void> _cancelBooking(Map<String, dynamic> booking) async {
+    final reason = await showCancellationDialog(
+      context,
+      isConfirmed: booking['status'] == 'confirmed',
+      actorIsManager: true,
+    );
+    if (reason == null || !mounted) return;
+    setState(() => _cancellingId = booking['id'] as int);
+    try {
+      await widget.api.post('manager/bookings/${booking['id']}/cancel/', body: {'reason': reason});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booking cancelled. The customer has been notified.')));
+      _refresh();
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not cancel this booking.')));
+    } finally {
+      if (mounted) setState(() => _cancellingId = null);
     }
   }
 
@@ -134,6 +159,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
                     ('pending', 'Pending'),
                     ('confirmed', 'Confirmed'),
                     ('declined', 'Declined'),
+                    ('cancelled', 'Cancelled'),
                   ])
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
@@ -177,7 +203,12 @@ class _ManagerScreenState extends State<ManagerScreen> {
                         final booking = bookings[index] as Map<String, dynamic>;
                         return Column(
                           children: [
-                            BookingCard(booking: booking, managerView: true),
+                            BookingCard(
+                              booking: booking,
+                              managerView: true,
+                              cancelling: _cancellingId == booking['id'],
+                              onCancel: booking['status'] == 'confirmed' ? () => _cancelBooking(booking) : null,
+                            ),
                             if (booking['status'] == 'pending')
                               Padding(
                                 padding: const EdgeInsets.only(top: 8),
